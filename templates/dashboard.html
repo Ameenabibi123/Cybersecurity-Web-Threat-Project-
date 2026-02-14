@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Cybersecurity Web Threat Detection</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-color: #1a1a2e;
+            --secondary-color: #16213e;
+            --accent-color: #0f3460;
+            --highlight-color: #e94560;
+            --text-color: #eaeaea;
+            --success-color: #00d9a5;
+            --warning-color: #ffc107;
+            --danger-color: #dc3545;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--primary-color);
+            color: var(--text-color);
+            min-height: 100vh;
+        }
+
+        /* Navbar */
+        .navbar {
+            background: var(--secondary-color) !important;
+            padding: 1rem 2rem;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .navbar-brand {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--highlight-color) !important;
+        }
+
+        .nav-link {
+            color: var(--text-color) !important;
+            margin: 0 0.5rem;
+            padding: 0.5rem 1rem !important;
+            border-radius: 5px;
+            transition: all 0.3s ease;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            background: var(--accent-color);
+            color: var(--highlight-color) !important;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 70px;
+            width: 250px;
+            height: calc(100vh - 70px);
+            background: var(--secondary-color);
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .sidebar-menu {
+            list-style: none;
+            padding: 0;
+        }
+
+        .sidebar-menu li {
+            margin-bottom: 10px;
+        }
+
+        .sidebar-menu a {
+            display: block;
+            padding: 12px 15px;
+            color: var(--text-color);
+            text-decoration: none;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar-menu a:hover, .sidebar-menu a.active {
+            background: var(--accent-color);
+            color: var(--highlight-color);
+        }
+
+        .sidebar-menu i {
+            margin-right: 10px;
+            width: 20px;
+        }
+
+        /* Main Content */
+        .main-content {
+            margin-left: 250px;
+            padding: 20px;
+            min-height: calc(100vh - 70px);
+        }
+
+        /* Stats Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: linear-gradient(145deg, var(--accent-color), var(--secondary-color));
+            border-radius: 15px;
+            padding: 20px;
+            border: 1px solid rgba(233, 69, 96, 0.2);
+        }
+
+        .stat-icon {
+            font-size: 2rem;
+            color: var(--highlight-color);
+            margin-bottom: 10px;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--success-color);
+        }
+
+        .stat-label {
+            color: #aaa;
+            font-size: 0.85rem;
+        }
+
+        /* Chart Cards */
+        .chart-card {
+            background: var(--secondary-color);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .chart-card h3 {
+            color: var(--text-color);
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+        }
+
+        /* Table */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .data-table th,
+        .data-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .data-table th {
+            background: var(--accent-color);
+            color: var(--text-color);
+            font-weight: 600;
+        }
+
+        .data-table tr:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        /* Status Badges */
+        .badge-suspicious {
+            background: var(--danger-color);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+        }
+
+        .badge-normal {
+            background: var(--success-color);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+        }
+
+        /* Loading */
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 200px;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(233, 69, 96, 0.3);
+            border-top-color: var(--highlight-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-shield-alt"></i> CyberGuard
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/"><i class="fas fa-home"></i> Home</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/dashboard"><i class="fas fa-chart-line"></i> Dashboard</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/analysis"><i class="fas fa-search"></i> Analysis</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/threats"><i class="fas fa-exclamation-triangle"></i> Threats</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <ul class="sidebar-menu">
+            <li><a href="#overview" class="active"><i class="fas fa-tachometer-alt"></i> Overview</a></li>
+            <li><a href="#traffic"><i class="fas fa-network-wired"></i> Traffic Analysis</a></li>
+            <li><a href="#countries"><i class="fas fa-globe"></i> Geographic Data</a></li>
+            <li><a href="#protocols"><i class="fas fa-exchange-alt"></i> Protocols</a></li>
+            <li><a href="#anomalies"><i class="fas fa-exclamation-circle"></i> Anomalies</a></li>
+            <li><a href="#models"><i class="fas fa-brain"></i> ML Models</a></li>
+        </ul>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- Overview Section -->
+        <section id="overview">
+            <h2 class="mb-4">Dashboard Overview</h2>
+            
+            <!-- Stats Cards -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <i class="fas fa-database stat-icon"></i>
+                    <div class="stat-value" id="totalRecords">-</div>
+                    <div class="stat-label">Total Records</div>
+                </div>
+                <div class="stat-card">
+                    <i class="fas fa-exclamation-circle stat-icon"></i>
+                    <div class="stat-value" id="suspiciousCount">-</div>
+                    <div class="stat-label">Suspicious Events</div>
+                </div>
+                <div class="stat-card">
+                    <i class="fas fa-check-circle stat-icon"></i>
+                    <div class="stat-value" id="normalCount">-</div>
+                    <div class="stat-label">Normal Events</div>
+                </div>
+                <div class="stat-card">
+                    <i class="fas fa-brain stat-icon"></i>
+                    <div class="stat-value" id="modelAccuracy">-</div>
+                    <div class="stat-label">Model Accuracy</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Traffic Analysis Section -->
+        <section id="traffic">
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="chart-card">
+                        <h3><i class="fas fa-chart-bar"></i> Bytes In/Out Distribution</h3>
+                        <canvas id="bytesChart"></canvas>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="chart-card">
+                        <h3><i class="fas fa-chart-line"></i> Traffic Over Time</h3>
+                        <canvas id="trafficChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Geographic Data Section -->
+        <section id="countries">
+            <div class="chart-card">
+                <h3><i class="fas fa-globe"></i> Traffic by Country</h3>
+                <canvas id="countryChart"></canvas>
+            </div>
+        </section>
+
+        <!-- Protocols Section -->
+        <section id="protocols">
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="chart-card">
+                        <h3><i class="fas fa-exchange-alt"></i> Protocol Distribution</h3>
+                        <canvas id="protocolChart"></canvas>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="chart-card">
+                        <h3><i class="fas fa-shield-alt"></i> Detection Types</h3>
+                        <canvas id="detectionChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Anomalies Section -->
+        <section id="anomalies">
+            <div class="chart-card">
+                <h3><i class="fas fa-exclamation-circle"></i> Anomaly Detection (Bytes In vs Out)</h3>
+                <canvas id="anomalyChart"></canvas>
+            </div>
+        </section>
+
+        <!-- ML Models Section -->
+        <section id="models">
+            <div class="chart-card">
+                <h3><i class="fas fa-brain"></i> Classification Model Performance</h3>
+                <div id="modelResults">
+                    <div class="loading"><div class="spinner"></div></div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Chart instances
+        let bytesChart, trafficChart, countryChart, protocolChart, detectionChart, anomalyChart;
+
+        // Fetch and display stats
+        async function fetchStats() {
+            try {
+                const response = await fetch('/api/stats');
+                const data = await response.json();
+                
+                document.getElementById('totalRecords').textContent = data.total_records.toLocaleString();
+                document.getElementById('suspiciousCount').textContent = data.suspicious_count.toLocaleString();
+                document.getElementById('normalCount').textContent = data.normal_count.toLocaleString();
+                document.getElementById('suspiciousPercent').textContent = data.suspicious_percentage + '%';
+                
+                return data;
+            } catch (error) {
+                console.error('Error fetching stats:', error);
+            }
+        }
+
+        // Fetch and display model results
+        async function fetchModelResults() {
+            try {
+                const response = await fetch('/api/model');
+                const data = await response.json();
+                
+                document.getElementById('modelAccuracy').textContent = (data.accuracy * 100).toFixed(1) + '%';
+                
+                const report = data.classification_report;
+                let html = `
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h4>Accuracy: ${(data.accuracy * 100).toFixed(1)}%</h4>
+                        </div>
+                        <div class="col-md-6">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Class</th>
+                                        <th>Precision</th>
+                                        <th>Recall</th>
+                                        <th>F1-Score</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>Normal</td>
+                                        <td>${(report['0']?.precision * 100 || 0).toFixed(1)}%</td>
+                                        <td>${(report['0']?.recall * 100 || 0).toFixed(1)}%</td>
+                                        <td>${(report['0']?.['f1-score'] * 100 || 0).toFixed(1)}%</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Suspicious</td>
+                                        <td>${(report['1']?.precision * 100 || 0).toFixed(1)}%</td>
+                                        <td>${(report['1']?.recall * 100 || 0).toFixed(1)}%</td>
+                                        <td>${(report['1']?.['f1-score'] * 100 || 0).toFixed(1)}%</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+                document.getElementById('modelResults').innerHTML = html;
+                
+                return data;
+            } catch (error) {
+                console.error('Error fetching model results:', error);
+            }
+        }
+
+        // Fetch data and create charts
+        async function fetchDataAndCreateCharts() {
+            try {
+                const [statsResponse, dataResponse] = await Promise.all([
+                    fetch('/api/stats'),
+                    fetch('/api/data')
+                ]);
+                
+                const stats = await statsResponse.json();
+                const data = await dataResponse.json();
+                
+                // Bytes Distribution Chart
+                const bytesCtx = document.getElementById('bytesChart').getContext('2d');
+                bytesChart = new Chart(bytesCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Bytes In', 'Bytes Out'],
+                        datasets: [{
+                            label: 'Average',
+                            data: [stats.bytes_in_stats.mean, stats.bytes_out_stats.mean],
+                            backgroundColor: ['rgba(233, 69, 96, 0.7)', 'rgba(0, 217, 165, 0.7)'],
+                            borderColor: ['#e94560', '#00d9a5'],
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: { labels: { color: '#eaeaea' } }
+                        },
+                        scales: {
+                            y: { 
+                                ticks: { color: '#eaeaea' },
+                                grid: { color: 'rgba(255,255,255,0.1)' }
+                            },
+                            x: { 
+                                ticks: { color: '#eaeaea' },
+                                grid: { color: 'rgba(255,255,255,0.1)' }
+                            }
+                        }
+                    }
+                });
+
+                // Country Chart
+                const countryCtx = document.getElementById('countryChart').getContext('2d');
+                const countryLabels = Object.keys(stats.country_distribution).slice(0, 10);
+                const countryData = countryLabels.map(k => stats.country_distribution[k]);
+                countryChart = new Chart(countryCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: countryLabels,
+                        datasets: [{
+                            label: 'Traffic Count',
+                            data: countryData,
+                            backgroundColor: 'rgba(233, 69, 96, 0.7)',
+                            borderColor: '#e94560',
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: { labels: { color: '#eaeaea' } }
+                        },
+                        scales: {
+                            y: { 
+                                ticks: { color: '#eaeaea' },
+                                grid: { color: 'rgba(255,255,255,0.1)' }
+                            },
+                            x: { 
+                                ticks: { color: '#eaeaea' },
+                                grid: { color: 'rgba(255,255,255,0.1)' }
+                            }
+                        }
+                    }
+                });
+
+                // Protocol Chart
+                const protocolCtx = document.getElementById('protocolChart').getContext('2d');
+                protocolChart = new Chart(protocolCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: Object.keys(stats.protocol_distribution),
+                        datasets: [{
+                            data: Object.values(stats.protocol_distribution),
+                            backgroundColor: [
+                                'rgba(233, 69, 96, 0.7)',
+                                'rgba(0, 217, 165, 0.7)',
+                                'rgba(255, 193, 7, 0.7)',
+                                'rgba(54, 162, 235, 0.7)'
+                            ],
+                            borderColor: ['#e94560', '#00d9a5', '#ffc107', '#36a2eb'],
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: { labels: { color: '#eaeaea' } }
+                        }
+                    }
+                });
+
+                // Detection Chart
+                const detectionCtx = document.getElementById('detectionChart').getContext('2d');
+                detectionChart = new Chart(detectionCtx, {
+                    type: 'pie',
+                    data: {
+                        labels: Object.keys(stats.detection_distribution),
+                        datasets: [{
+                            data: Object.values(stats.detection_distribution),
+                            backgroundColor: [
+                                'rgba(233, 69, 96, 0.7)',
+                                'rgba(0, 217, 165, 0.7)',
+                                'rgba(255, 193, 7, 0.7)'
+                            ],
+                            borderColor: ['#e94560', '#00d9a5', '#ffc107'],
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: { labels: { color: '#eaeaea' } }
+                        }
+                    }
+                });
+
+                // Anomaly Scatter Chart
+                const anomalyCtx = document.getElementById('anomalyChart').getContext('2d');
+                const normalData = data.filter(d => d.anomaly === 'Normal').slice(0, 100).map(d => ({x: d.bytes_in, y: d.bytes_out}));
+                const suspiciousData = data.filter(d => d.anomaly === 'Suspicious').map(d => ({x: d.bytes_in, y: d.bytes_out}));
+                
+                anomalyChart = new Chart(anomalyCtx, {
+                    type: 'scatter',
+                    data: {
+                        datasets: [
+                            {
+                                label: 'Normal',
+                                data: normalData,
+                                backgroundColor: 'rgba(0, 217, 165, 0.7)',
+                                borderColor: '#00d9a5'
+                            },
+                            {
+                                label: 'Suspicious',
+                                data: suspiciousData,
+                                backgroundColor: 'rgba(233, 69, 96, 0.7)',
+                                borderColor: '#e94560'
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: { labels: { color: '#eaeaea' } }
+                        },
+                        scales: {
+                            y: { 
+                                title: { display: true, text: 'Bytes Out', color: '#eaeaea' },
+                                ticks: { color: '#eaeaea' },
+                                grid: { color: 'rgba(255,255,255,0.1)' }
+                            },
+                            x: { 
+                                title: { display: true, text: 'Bytes In', color: '#eaeaea' },
+                                ticks: { color: '#eaeaea' },
+                                grid: { color: 'rgba(255,255,255,0.1)' }
+                            }
+                        }
+                    }
+                });
+
+            } catch (error) {
+                console.error('Error fetching data:', error);
+            }
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            fetchStats();
+            fetchModelResults();
+            fetchDataAndCreateCharts();
+        });
+    </script>
+</body>
+</html>

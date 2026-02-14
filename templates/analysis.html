@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analysis - Cybersecurity Web Threat Detection</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-color: #1a1a2e;
+            --secondary-color: #16213e;
+            --accent-color: #0f3460;
+            --highlight-color: #e94560;
+            --text-color: #eaeaea;
+            --success-color: #00d9a5;
+            --warning-color: #ffc107;
+            --danger-color: #dc3545;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--primary-color);
+            color: var(--text-color);
+            min-height: 100vh;
+        }
+
+        /* Navbar */
+        .navbar {
+            background: var(--secondary-color) !important;
+            padding: 1rem 2rem;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .navbar-brand {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--highlight-color) !important;
+        }
+
+        .nav-link {
+            color: var(--text-color) !important;
+            margin: 0 0.5rem;
+            padding: 0.5rem 1rem !important;
+            border-radius: 5px;
+            transition: all 0.3s ease;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            background: var(--accent-color);
+            color: var(--highlight-color) !important;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 70px;
+            width: 250px;
+            height: calc(100vh - 70px);
+            background: var(--secondary-color);
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .sidebar-menu {
+            list-style: none;
+            padding: 0;
+        }
+
+        .sidebar-menu li {
+            margin-bottom: 10px;
+        }
+
+        .sidebar-menu a {
+            display: block;
+            padding: 12px 15px;
+            color: var(--text-color);
+            text-decoration: none;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar-menu a:hover, .sidebar-menu a.active {
+            background: var(--accent-color);
+            color: var(--highlight-color);
+        }
+
+        .sidebar-menu i {
+            margin-right: 10px;
+            width: 20px;
+        }
+
+        /* Main Content */
+        .main-content {
+            margin-left: 250px;
+            padding: 20px;
+            min-height: calc(100vh - 70px);
+        }
+
+        /* Analysis Cards */
+        .analysis-card {
+            background: var(--secondary-color);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .analysis-card h3 {
+            color: var(--text-color);
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+            border-bottom: 2px solid var(--highlight-color);
+            padding-bottom: 10px;
+        }
+
+        /* Data Table */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .data-table th,
+        .data-table td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 0.9rem;
+        }
+
+        .data-table th {
+            background: var(--accent-color);
+            color: var(--text-color);
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+        }
+
+        .data-table tr:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .data-table-container {
+            max-height: 400px;
+            overflow-y: auto;
+            border-radius: 10px;
+        }
+
+        /* Search Box */
+        .search-box {
+            background: var(--accent-color);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .search-box input {
+            background: var(--primary-color);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: var(--text-color);
+            padding: 10px 15px;
+            border-radius: 5px;
+            width: 100%;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: var(--highlight-color);
+        }
+
+        /* Filter Buttons */
+        .filter-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            background: var(--accent-color);
+            color: var(--text-color);
+            border: none;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .filter-btn:hover, .filter-btn.active {
+            background: var(--highlight-color);
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-item {
+            background: var(--accent-color);
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+        }
+
+        .stat-item .value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--success-color);
+        }
+
+        .stat-item .label {
+            font-size: 0.8rem;
+            color: #aaa;
+        }
+
+        /* Loading */
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100px;
+        }
+
+        .spinner {
+            width: 30px;
+            height: 30px;
+            border: 3px solid rgba(233, 69, 96, 0.3);
+            border-top-color: var(--highlight-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-shield-alt"></i> CyberGuard
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/"><i class="fas fa-home"></i> Home</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/dashboard"><i class="fas fa-chart-line"></i> Dashboard</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/analysis"><i class="fas fa-search"></i> Analysis</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/threats"><i class="fas fa-exclamation-triangle"></i> Threats</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <ul class="sidebar-menu">
+            <li><a href="#overview" class="active"><i class="fas fa-chart-bar"></i> Data Overview</a></li>
+            <li><a href="#traffic"><i class="fas fa-network-wired"></i> Traffic Analysis</a></li>
+            <li><a href="#ports"><i class="fas fa-door-open"></i> Port Analysis</a></li>
+            <li><a href="#ips"><i class="fas fa-desktop"></i> IP Analysis</a></li>
+            <li><a href="#correlation"><i class="fas fa-link"></i> Correlation</a></li>
+        </ul>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <h2 class="mb-4">Detailed Analysis</h2>
+
+        <!-- Search and Filter -->
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="Search by IP, Country, Protocol...">
+        </div>
+
+        <div class="filter-buttons">
+            <button class="filter-btn active" data-filter="all">All</button>
+            <button class="filter-btn" data-filter="Suspicious">Suspicious</button>
+            <button class="filter-btn" data-filter="Normal">Normal</button>
+        </div>
+
+        <!-- Stats Overview -->
+        <div class="stats-grid">
+            <div class="stat-item">
+                <div class="value" id="totalRecords">-</div>
+                <div class="label">Total Records</div>
+            </div>
+            <div class="stat-item">
+                <div class="value" id="avgBytesIn">-</div>
+                <div class="label">Avg Bytes In</div>
+            </div>
+            <div class="stat-item">
+                <div class="value" id="avgBytesOut">-</div>
+                <div class="label">Avg Bytes Out</div>
+            </div>
+            <div class="stat-item">
+                <div class="value" id="uniqueCountries">-</div>
+                <div class="label">Countries</div>
+            </div>
+            <div class="stat-item">
+                <div class="value" id="uniqueProtocols">-</div>
+                <div class="label">Protocols</div>
+            </div>
+        </div>
+
+        <!-- Data Table Section -->
+        <div class="analysis-card" id="overview">
+            <h3><i class="fas fa-database"></i> Traffic Data</h3>
+            <div class="data-table-container">
+                <table class="data-table" id="dataTable">
+                    <thead>
+                        <tr>
+                            <th>Source IP</th>
+                            <th>Destination IP</th>
+                            <th>Country</th>
+                            <th>Protocol</th>
+                            <th>Bytes In</th>
+                            <th>Bytes Out</th>
+                            <th>Port</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        <tr>
+                            <td colspan="8">
+                                <div class="loading"><div class="spinner"></div></div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Traffic Analysis -->
+        <div class="analysis-card" id="traffic">
+            <h3><i class="fas fa-network-wired"></i> Traffic Patterns</h3>
+            <canvas id="trafficPatternChart"></canvas>
+        </div>
+
+        <!-- Port Analysis -->
+        <div class="analysis-card" id="ports">
+            <h3><i class="fas fa-door-open"></i> Port Distribution</h3>
+            <canvas id="portChart"></canvas>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let allData = [];
+        let currentFilter = 'all';
+
+        // Fetch data
+        async function fetchData() {
+            try {
+                const response = await fetch('/api/data');
+                const data = await response.json();
+                allData = data;
+                updateStats(data);
+                renderTable(data);
+                createCharts(data);
+            } catch (error) {
+                console.error('Error fetching data:', error);
+            }
+        }
+
+        // Update stats
+        function updateStats(data) {
+            document.getElementById('totalRecords').textContent = data.length;
+            
+            const avgBytesIn = data.reduce((sum, d) => sum + d.bytes_in, 0) / data.length;
+            const avgBytesOut = data.reduce((sum, d) => sum + d.bytes_out, 0) / data.length;
+            
+            document.getElementById('avgBytesIn').textContent = Math.round(avgBytesIn).toLocaleString();
+            document.getElementById('avgBytesOut').textContent = Math.round(avgBytesOut).toLocaleString();
+            
+            const countries = new Set(data.map(d => d.src_ip_country_code));
+            const protocols = new Set(data.map(d => d.protocol));
+            
+            document.getElementById('uniqueCountries').textContent = countries.size;
+            document.getElementById('uniqueProtocols').textContent = protocols.size;
+        }
+
+        // Render table
+        function renderTable(data) {
+            const tbody = document.getElementById('tableBody');
+            let filteredData = data;
+
+            if (currentFilter !== 'all') {
+                filteredData = data.filter(d => d.anomaly === currentFilter);
+            }
+
+            // Show first 100 rows
+            const displayData = filteredData.slice(0, 100);
+
+            tbody.innerHTML = displayData.map(d => `
+                <tr>
+                    <td>${d.src_ip || 'N/A'}</td>
+                    <td>${d.dst_ip || 'N/A'}</td>
+                    <td>${d.src_ip_country_code || 'N/A'}</td>
+                    <td>${d.protocol || 'N/A'}</td>
+                    <td>${d.bytes_in?.toLocaleString() || 'N/A'}</td>
+                    <td>${d.bytes_out?.toLocaleString() || 'N/A'}</td>
+                    <td>${d.dst_port || 'N/A'}</td>
+                    <td>
+                        <span class="badge-${d.anomaly?.toLowerCase() || 'normal'}">
+                            ${d.anomaly || 'Normal'}
+                        </span>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // Create charts
+        function createCharts(data) {
+            // Port Distribution Chart
+            const portCtx = document.getElementById('portChart').getContext('2d');
+            const portCounts = {};
+            data.forEach(d => {
+                const port = d.dst_port;
+                portCounts[port] = (portCounts[port] || 0) + 1;
+            });
+
+            new Chart(portCtx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(portCounts),
+                    datasets: [{
+                        label: 'Count',
+                        data: Object.values(portCounts),
+                        backgroundColor: 'rgba(233, 69, 96, 0.7)',
+                        borderColor: '#e94560',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { labels: { color: '#eaeaea' } }
+                    },
+                    scales: {
+                        y: { 
+                            ticks: { color: '#eaeaea' },
+                            grid: { color: 'rgba(255,255,255,0.1)' }
+                        },
+                        x: { 
+                            ticks: { color: '#eaeaea' },
+                            grid: { color: 'rgba(255,255,255,0.1)' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Search functionality
+        document.getElementById('searchInput').addEventListener('input', function(e) {
+            const searchTerm = e.target.value.toLowerCase();
+            const filtered = allData.filter(d => {
+                return (d.src_ip && d.src_ip.toLowerCase().includes(searchTerm)) ||
+                       (d.dst_ip && d.dst_ip.toLowerCase().includes(searchTerm)) ||
+                       (d.src_ip_country_code && d.src_ip_country_code.toLowerCase().includes(searchTerm)) ||
+                       (d.protocol && d.protocol.toLowerCase().includes(searchTerm));
+            });
+            renderTable(filtered);
+        });
+
+        // Filter buttons
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                currentFilter = this.dataset.filter;
+                renderTable(allData);
+            });
+        });
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', fetchData);
+    </script>
+</body>
+</html>
